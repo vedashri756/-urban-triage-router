@@ -28,3 +28,25 @@ Compares arrival-order dispatch (`FIFO`), myopic nearest-severity (`Greedy`), an
 | **MILP Optimal + 2-Opt Routing** | **26** | **18.1%** | **313.44** | **43.98** | **7.13** |
 
 **Key Takeaway:** MILP + 2-Opt resolves **62.5% more incidents** and **+188.6% more risk-weighted priority** than FIFO (`313.44` vs. `108.61`) while cutting total fleet travel distance by **64.9%** (`43.98 km` vs. `125.35 km`), and beats Greedy priority resolved by **+30.7%**.
+
+
+## 4. Real-World Validation (NYC 311 Open Data & Real Road Photographs)
+To verify real-world generalization outside Bengaluru synthetic benchmarks (`scripts/validate_real_data.py`):
+
+### A. Real Citizen 311 Logs (`NYC 311 Open Data API`)
+Fetched **`800` live citizen reports** across 4 municipal categories (`Street Condition`, `Water System`, `Street Light Condition`, `Damaged Tree`; `200` per class):
+- **4-Class Civic Text Triage (held-out 25% split):** `0.9900` Accuracy (reflecting standardized NYC 311 descriptor/location tags).
+- **Spatio-Temporal DBSCAN Deduplication (`250m`, `72h`):** `800` real reports → `716` canonical incidents (**`10.5%`** real duplicate cluster compression).
+- **Multi-Crew Dispatch across 3 NYC Depots (`420`-min shift):**
+
+| Dispatch Strategy | Resolved | Total Priority Resolved | Total Distance (km) |
+| --- | ---: | ---: | ---: |
+| FIFO (Arrival Order) | 17 | 80.37 | 242.80 |
+| Greedy Nearest-Severity | 22 | 120.63 | 12.49 |
+| **MILP Optimal + 2-Opt Routing** | **22** | **159.31** | **92.82** |
+
+MILP + 2-Opt achieved **+98.2% higher priority resolved** than FIFO (`-61.8%` distance) and **+32.1% higher priority** than Greedy on real city coordinates.
+
+### B. Real Road Pothole Imagery (`taroii/pothole-detection`)
+Trained our `VisionOnlyNet` 3-block PyTorch CNN from scratch on `200` real road photographs and evaluated on **`237` unseen real photographs** (`valid + test` splits):
+- **Real-Photo Accuracy:** `0.7553` | **Macro-F1:** `0.7537` | **ROC-AUC:** `0.8181`

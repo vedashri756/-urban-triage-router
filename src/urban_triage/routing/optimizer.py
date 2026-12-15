@@ -137,28 +137,32 @@ def _evaluate_routes(strategy_name: str, routes: list[CrewRoute], incidents_df: 
     }
 
 
-def _solve_fifo_routes(incidents_df: pd.DataFrame, shift_minutes: int) -> list[CrewRoute]:
+def _solve_fifo_routes(
+    incidents_df: pd.DataFrame, shift_minutes: int, depots: list[dict] = CREW_DEPOTS
+) -> list[CrewRoute]:
     """Baseline 1: Round-robin oldest/unprioritized arrival order."""
     ordered = incidents_df.sort_values("age_hours", ascending=False).to_dict(orient="records")
-    buckets: list[list[dict]] = [[] for _ in CREW_DEPOTS]
+    buckets: list[list[dict]] = [[] for _ in depots]
     for idx, item in enumerate(ordered):
-        buckets[idx % len(CREW_DEPOTS)].append(item)
+        buckets[idx % len(depots)].append(item)
     return [
         _build_crew_route(crew, buckets[k], shift_minutes, sequence_opt=False)
-        for k, crew in enumerate(CREW_DEPOTS)
+        for k, crew in enumerate(depots)
     ]
 
 
-def _solve_greedy_routes(incidents_df: pd.DataFrame, shift_minutes: int) -> list[CrewRoute]:
+def _solve_greedy_routes(
+    incidents_df: pd.DataFrame, shift_minutes: int, depots: list[dict] = CREW_DEPOTS
+) -> list[CrewRoute]:
     """Baseline 2: Greedy nearest-severity dispatch without global MILP balancing."""
     remaining = incidents_df.to_dict(orient="records")
-    buckets: list[list[dict]] = [[] for _ in CREW_DEPOTS]
-    cur_pos = [(c["lat"], c["lon"]) for c in CREW_DEPOTS]
-    used_mins = [0.0 for _ in CREW_DEPOTS]
+    buckets: list[list[dict]] = [[] for _ in depots]
+    cur_pos = [(c["lat"], c["lon"]) for c in depots]
+    used_mins = [0.0 for _ in depots]
 
     while remaining:
         made_progress = False
-        for k in range(len(CREW_DEPOTS)):
+        for k in range(len(depots)):
             best_idx = None
             best_score = -1.0
             for idx, item in enumerate(remaining):
@@ -181,24 +185,36 @@ def _solve_greedy_routes(incidents_df: pd.DataFrame, shift_minutes: int) -> list
 
     return [
         _build_crew_route(crew, buckets[k], shift_minutes, sequence_opt=False)
-        for k, crew in enumerate(CREW_DEPOTS)
+        for k, crew in enumerate(depots)
     ]
 
 
-def _solve_milp_routes(incidents_df: pd.DataFrame, shift_minutes: int) -> list[CrewRoute]:
+def _solve_milp_routes(
+    incidents_df: pd.DataFrame, shift_minutes: int, depots: list[dict] = CREW_DEPOTS
+) -> list[CrewRoute]:
     """Optimal MILP assignment (HiGHS) + 2-opt TSP tour sequencing per crew."""
-    pool = incidents_df.sort_values("priority_score", ascending=False).head(48).to_dict(orient="records")
+    df_pool = incidents_df.copy()
+    df_pool["_efficiency"] = df_pool["priority_score"] / np.maximum(df_pool["repair_minutes"], 1.0)
+    top_prio = df_pool.sort_values("priority_score", ascending=False).head(45)
+    top_eff = df_pool.sort_values("_efficiency", ascending=False).head(45)
+    pool = (
+        pd.concat([top_prio, top_eff])
+        .drop_duplicates(subset=["incident_id"])
+        .head(80)
+        .drop(columns=["_efficiency"])
+        .to_dict(orient="records")
+    )
     n_inc = len(pool)
-    n_crews = len(CREW_DEPOTS)
+    n_crews = len(depots)
     if n_inc == 0:
-        return [_build_crew_route(c, [], shift_minutes) for c in CREW_DEPOTS]
+        return [_build_crew_route(c, [], shift_minutes) for c in depots]
 
     # Binary decision variables x_{k, i} flattened as index k * n_inc + i
     n_vars = n_crews * n_inc
     c_obj = np.zeros(n_vars, dtype=float)
     durations = np.zeros((n_crews, n_inc), dtype=float)
 
-    for k, crew in enumerate(CREW_DEPOTS):
+    for k, crew in enumerate(depots):
         for i, item in enumerate(pool):
             d_km = haversine_km(crew["lat"], crew["lon"], item["lat"], item["lon"])
             # Negative objective because scipy.optimize.milp minimizes c^T x
@@ -240,22 +256,23 @@ def _solve_milp_routes(incidents_df: pd.DataFrame, shift_minutes: int) -> list[C
                 if sol[k * n_inc + i] == 1:
                     buckets[k].append(pool[i])
     else:
-        return _solve_greedy_routes(incidents_df, shift_minutes)
+        return _solve_greedy_routes(incidents_df, shift_minutes, depots=depots)
 
     return [
         _build_crew_route(crew, buckets[k], shift_minutes, sequence_opt=True)
-        for k, crew in enumerate(CREW_DEPOTS)
+        for k, crew in enumerate(depots)
     ]
 
 
 def optimize_dispatch(
     incidents_df: pd.DataFrame,
     shift_minutes: int = 420,
+    depots: list[dict] = CREW_DEPOTS,
 ) -> tuple[list[CrewRoute], list[dict[str, Any]]]:
     """Run MILP + 2-opt dispatch and benchmark against FIFO and Greedy baselines."""
-    fifo_routes = _solve_fifo_routes(incidents_df, shift_minutes)
-    greedy_routes = _solve_greedy_routes(incidents_df, shift_minutes)
-    milp_routes = _solve_milp_routes(incidents_df, shift_minutes)
+    fifo_routes = _solve_fifo_routes(incidents_df, shift_minutes, depots=depots)
+    greedy_routes = _solve_greedy_routes(incidents_df, shift_minutes, depots=depots)
+    milp_routes = _solve_milp_routes(incidents_df, shift_minutes, depots=depots)
 
     comparison = [
         _evaluate_routes("FIFO (Arrival Order)", fifo_routes, incidents_df),

@@ -10,9 +10,13 @@ from sklearn.metrics import adjusted_rand_score
 from urban_triage.config import CITY_CENTER, HAZARD_COLORS_RGB, HAZARD_LABELS, REPAIR_DURATION_MINS
 
 
-def latlon_to_xy_km(lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Project WGS84 lat/lon to local planar kilometers centered on CITY_CENTER."""
-    lat0, lon0 = CITY_CENTER
+def latlon_to_xy_km(
+    lat: np.ndarray,
+    lon: np.ndarray,
+    center: tuple[float, float] = CITY_CENTER,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Project WGS84 lat/lon to local planar kilometers centered on `center`."""
+    lat0, lon0 = center
     km_per_deg_lat = 111.32
     km_per_deg_lon = 111.32 * np.cos(np.radians(lat0))
     y_km = (lat - lat0) * km_per_deg_lat
@@ -36,6 +40,7 @@ def deduplicate_reports(
     reports_df: pd.DataFrame,
     max_radius_meters: float = 180.0,
     max_hours_apart: float = 48.0,
+    center: tuple[float, float] = CITY_CENTER,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, float]]:
     """Cluster nearby same-hazard reports in space+time into canonical field incidents.
 
@@ -50,7 +55,9 @@ def deduplicate_reports(
     hours = (df["timestamp"] - t0).dt.total_seconds().to_numpy() / 3600.0
 
     eps_km = max_radius_meters / 1000.0
-    x_km, y_km = latlon_to_xy_km(df["lat"].to_numpy(dtype=float), df["lon"].to_numpy(dtype=float))
+    x_km, y_km = latlon_to_xy_km(
+        df["lat"].to_numpy(dtype=float), df["lon"].to_numpy(dtype=float), center=center
+    )
     # Scale time so `max_hours_apart` corresponds to `eps_km`
     t_scaled = (hours / max(max_hours_apart, 1e-3)) * eps_km
 

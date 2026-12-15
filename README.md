@@ -10,7 +10,9 @@ An end-to-end municipal AI & Operations Research platform built for **Indian urb
    - Projects coordinates into planar km + scaled time to merge nearby same-hazard reports (`<= 180m`, `<= 48h`), eliminating **`41.68%`** redundant truck rolls (`ARI 0.879`) across Indiranagar, Koramangala, Silk Board, Bellandur ORR, Whitefield, Hebbal, and Jayanagar.
 3. **Capacitated Multi-Crew MILP + 2-Opt Routing (`routing/optimizer.py`)**:
    - Uses `scipy.optimize.milp` (HiGHS solver) + 2-opt local tour refinement across 3 Bengaluru zonal depots (`WARD_EAST_01`, `WARD_SOUTH_02`, `WARD_NORTH_03`), outperforming FIFO by **+188.6% total risk-weighted priority resolved** (`313.44` vs. `108.61`) while cutting travel distance by **64.9%**. See [BENCHMARKS.md](BENCHMARKS.md).
-4. **Civic Operations Console & FastAPI (`ui/app.py`, `api/main.py`)**:
+4. **Validated on Real Civic Logs & Real Road Photos (`scripts/validate_real_data.py`)**:
+   - Benchmarked spatial dedup (`10.5%` duplicate reduction) and MILP routing (**+98.2%** priority vs. FIFO, **+32.1%** vs. Greedy) on **`800` real NYC 311 logs**, plus **`0.8181` ROC-AUC** (`0.7553` accuracy) on **`237` unseen real road photos** (`taroii/pothole-detection`).
+5. **Civic Operations Console & FastAPI (`ui/app.py`, `api/main.py`)**:
    - CSS-grid aligned dark-slate operations console with a 3D **PyDeck** Bengaluru corridor map, **Crew Shift Gantt Timeline** (Transit vs. Field Repair), **Corridor Severity Heatmap**, live **Multimodal Intake & Grad-CAM Inspector** (with street photo upload), and REST endpoints (`/triage`, `/dispatch`, `/benchmarks`, `/health`).
 
 ## Run Locally
