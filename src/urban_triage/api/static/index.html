@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bengaluru Civic Triage &amp; Dispatch Console</title>
+  <title>Bengaluru Road Intelligence &middot; Triage &amp; Dispatch</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -12,32 +12,32 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #f4f6f9;
-      --surface: #ffffff;
-      --surface-subtle: #f8fafc;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --text: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --primary: #1a73e8;
-      --primary-hover: #1557b0;
-      --primary-soft: #e8f0fe;
-      --emerald: #059669;
-      --emerald-soft: #ecfdf5;
-      --amber: #d97706;
-      --cyan: #0284c7;
-      --violet: #7c3aed;
-      --crimson: #e11d48;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
-      --radius: 8px;
+      --bg: #0a0d14;
+      --surface: #111622;
+      --surface-2: #161d2d;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.16);
+      --text: #f1f5f9;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --emerald: #34d399;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --crimson: #fb7185;
+      --radius: 10px;
     }
 
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      background: var(--bg);
+      padding: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse 75% 45% at 50% -10%, rgba(56, 189, 248, 0.09), transparent),
+        var(--bg);
       color: var(--text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -47,380 +47,430 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Top App Bar */
+    /* Top Bar */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 1000;
-      height: 60px;
-      background: var(--surface);
+      height: 58px;
+      background: rgba(10, 13, 20, 0.82);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 24px;
-      box-shadow: var(--shadow-sm);
+      gap: 16px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
+      min-width: 0;
     }
     .brand-mark {
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       border-radius: 7px;
-      background: var(--primary);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(56, 189, 248, 0.05));
+      border: 1px solid rgba(56, 189, 248, 0.35);
       display: grid;
       place-items: center;
-      color: #ffffff;
+      color: var(--accent);
+      flex-shrink: 0;
     }
     .brand-title {
-      font-size: 0.96rem;
+      font-size: 0.92rem;
       font-weight: 600;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       color: var(--text);
+      white-space: nowrap;
     }
     .brand-sub {
-      font-size: 0.75rem;
-      color: var(--text-muted);
+      font-size: 0.72rem;
+      color: var(--text-3);
+      white-space: nowrap;
     }
     .nav-pills {
       display: flex;
-      gap: 4px;
-      background: var(--bg);
-      padding: 4px;
+      gap: 3px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 3px;
       border-radius: 8px;
       border: 1px solid var(--border);
     }
     .nav-btn {
       border: none;
       background: transparent;
-      color: var(--text-secondary);
+      color: var(--text-2);
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: 0.80rem;
       font-weight: 500;
       padding: 6px 14px;
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.15s ease;
+      white-space: nowrap;
     }
     .nav-btn:hover { color: var(--text); }
     .nav-btn.active {
-      background: var(--surface);
-      color: var(--primary);
-      box-shadow: var(--shadow-sm);
-      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
     }
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex-shrink: 0;
     }
-    .status-badge {
+    .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: var(--emerald-soft);
-      color: var(--emerald);
-      border: 1px solid #a7f3d0;
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.24);
       border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 0.74rem;
-      font-weight: 600;
+      padding: 5px 11px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--emerald);
+      white-space: nowrap;
     }
     .status-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
     }
     .api-link {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 500;
-      color: var(--text-secondary);
+      color: var(--text-2);
       text-decoration: none;
-      padding: 6px 10px;
+      padding: 5px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
-      background: var(--surface);
+      transition: border-color 0.15s ease, color 0.15s ease;
     }
-    .api-link:hover { border-color: var(--border-strong); color: var(--text); }
+    .api-link:hover { border-color: var(--border-hover); color: var(--text); }
 
-    /* Main Container */
+    /* Container */
     .container {
-      max-width: 1480px;
+      max-width: 1400px;
+      width: 100%;
       margin: 0 auto;
-      padding: 20px 24px 36px 24px;
+      padding: 18px 24px 32px 24px;
     }
 
-    /* KPI Strip */
+    /* Bento KPI Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px 18px;
-      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      transition: border-color 0.18s ease;
     }
+    .kpi-card:hover { border-color: var(--border-hover); }
     .kpi-label {
-      font-size: 0.72rem;
+      font-size: 0.69rem;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
+      letter-spacing: 0.07em;
+      color: var(--text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .kpi-val {
-      font-size: 1.65rem;
-      font-weight: 700;
+      font-size: 1.55rem;
+      font-weight: 600;
       color: var(--text);
-      margin: 6px 0 4px 0;
-      letter-spacing: -0.02em;
+      margin: 7px 0 4px 0;
+      letter-spacing: -0.025em;
     }
     .kpi-foot {
-      font-size: 0.76rem;
-      color: var(--primary);
-      font-weight: 500;
+      font-size: 0.74rem;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* Filter / Control Bar */
+    /* Minimalist Control Strip */
     .control-bar {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px 16px;
-      margin-bottom: 16px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      box-shadow: var(--shadow-sm);
+      gap: 14px;
     }
     .control-group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 16px;
+      gap: 18px;
     }
     .ctrl-item {
       display: flex;
-      flex-direction: column;
-      gap: 3px;
+      align-items: center;
+      gap: 10px;
     }
     .ctrl-item label {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--text-muted);
+      font-size: 0.74rem;
+      color: var(--text-2);
+      white-space: nowrap;
     }
     .ctrl-item input[type="range"] {
-      width: 140px;
-      accent-color: var(--primary);
+      width: 112px;
+      accent-color: var(--accent);
       cursor: pointer;
     }
-    .btn-primary {
-      background: var(--primary);
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      padding: 8px 16px;
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
-      padding: 7px 14px;
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    /* Cards & Grids */
-    .ops-split {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 16px;
-      align-items: stretch;
-    }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .panel-head {
-      padding: 13px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--surface);
-    }
-    .panel-title {
-      font-size: 0.90rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-    .panel-sub {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-    .panel-body {
-      padding: 16px 18px;
-    }
-
-    #map {
-      width: 100%;
-      height: 540px;
-      z-index: 1;
-    }
-
     .layer-toggles {
       display: flex;
-      gap: 12px;
+      gap: 14px;
       font-size: 0.76rem;
-      color: var(--text-secondary);
+      color: var(--text-2);
     }
     .layer-toggles label {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       cursor: pointer;
+      white-space: nowrap;
     }
-
-    /* Crew Cards */
-    .crew-stack {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 14px;
+    .layer-toggles input { accent-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: #06101c;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
     }
-    .crew-card {
-      background: var(--surface-subtle);
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 11px 12px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.79rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Main Split (minmax prevents overflow) */
+    .ops-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      min-width: 0;
     }
-    .crew-hdr {
+    .panel-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+    }
+    .panel-title { font-size: 0.86rem; font-weight: 600; color: var(--text); }
+    .panel-sub { font-size: 0.73rem; color: var(--text-3); margin-top: 2px; }
+    .panel-body { padding: 14px 16px; min-width: 0; }
+
+    /* Custom Dark Cartographic Map Styling on Free OpenStreetMap Tiles */
+    .map-wrap {
+      position: relative;
+      width: 100%;
+      height: 550px;
+      background: #0d121c;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0d121c;
+    }
+    #map .leaflet-tile-pane {
+      filter: invert(93%) hue-rotate(180deg) saturate(0.32) brightness(0.88) contrast(1.06);
+    }
+    #map .leaflet-control-attribution {
+      background: rgba(10, 13, 20, 0.75) !important;
+      color: #64748b !important;
+      font-size: 10px !important;
+    }
+    #map .leaflet-control-attribution a { color: #94a3b8 !important; }
+    .map-legend-float {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 500;
+      background: rgba(11, 15, 23, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.72rem;
+      color: var(--text-2);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* Horizontal Crew Telemetry Rows (never clips!) */
+    .crew-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .crew-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .crew-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .crew-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .crew-swatch { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .crew-name { font-size: 0.79rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crew-stats { font-size: 0.72rem; color: var(--accent); white-space: nowrap; }
+    .prog-track { height: 4px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 99px; }
+    .stop-pills {
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
     }
-    .crew-id { font-size: 0.78rem; font-weight: 700; color: var(--text); }
-    .crew-swatch { width: 9px; height: 9px; border-radius: 50%; }
-    .crew-meta { font-size: 0.71rem; color: var(--text-secondary); margin: 4px 0 7px 0; }
-    .prog-track { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
-    .prog-fill { height: 100%; background: var(--primary); border-radius: 99px; }
-    .stop-row {
-      font-size: 0.71rem;
-      color: var(--text-secondary);
-      padding: 2px 0;
-      display: flex;
-      justify-content: space-between;
+    .stop-pill {
+      font-size: 0.69rem;
+      color: var(--text-2);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 7px;
     }
 
-    /* Triage Lab */
+    /* Triage Lab & Benchmarks */
     .two-col {
       display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 16px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      gap: 14px;
     }
     .form-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 12px;
     }
     .field label {
       display: block;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-secondary);
+      font-size: 0.73rem;
+      font-weight: 500;
+      color: var(--text-2);
       margin-bottom: 5px;
     }
     .field select, .field textarea, .field input[type="file"] {
       width: 100%;
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
       padding: 8px 10px;
       font-family: inherit;
-      font-size: 0.84rem;
-      background: var(--surface);
+      font-size: 0.82rem;
+      background: var(--bg);
       color: var(--text);
     }
     .img-pair {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
       margin-bottom: 14px;
     }
     .img-box {
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
-      background: var(--surface-subtle);
+      background: var(--bg);
       text-align: center;
     }
     .img-box img {
-      width: 168px;
-      height: 168px;
+      width: 156px;
+      height: 156px;
       border-radius: 6px;
       image-rendering: pixelated;
       border: 1px solid var(--border);
     }
-    .img-cap { font-size: 0.74rem; font-weight: 600; color: var(--text-muted); margin-top: 6px; }
+    .img-cap { font-size: 0.72rem; color: var(--text-3); margin-top: 6px; }
 
     .prob-row { margin-bottom: 8px; }
-    .prob-lbl { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 3px; }
-    .prob-bar { height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; }
-    .prob-fill { height: 100%; background: var(--primary); border-radius: 99px; }
+    .prob-lbl { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-2); margin-bottom: 3px; }
+    .prob-bar { height: 6px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; }
+    .prob-fill { height: 100%; border-radius: 99px; }
 
     .result-banner {
-      border-radius: 7px;
+      border-radius: 8px;
       padding: 11px 14px;
-      background: var(--primary-soft);
-      border: 1px solid #bfdbfe;
-      font-size: 0.82rem;
-      color: #1e3a8a;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      font-size: 0.80rem;
+      line-height: 1.5;
+      color: var(--text);
       margin-top: 10px;
     }
 
-    /* Tables */
-    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
     th {
       text-align: left;
-      font-size: 0.72rem;
+      font-size: 0.69rem;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-      padding: 10px 12px;
+      letter-spacing: 0.05em;
+      color: var(--text-3);
+      padding: 9px 12px;
       border-bottom: 1px solid var(--border);
-      background: var(--surface-subtle);
+      background: rgba(255,255,255,0.02);
     }
     td {
       padding: 9px 12px;
@@ -432,16 +482,16 @@
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.71rem;
+      font-size: 0.70rem;
       font-weight: 600;
     }
 
     .view-hidden { display: none; }
 
-    @media (max-width: 1120px) {
+    @media (max-width: 1080px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .ops-split, .two-col { grid-template-columns: 1fr; }
-      .crew-stack { grid-template-columns: 1fr; }
+      .brand-sub { display: none; }
     }
   </style>
 </head>
@@ -449,27 +499,27 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-          <path d="M2 17l10 5 10-5"></path>
-          <path d="M2 12l10 5 10-5"></path>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
         </svg>
       </div>
       <div>
-        <div class="brand-title">Bengaluru Civic Triage &amp; Dispatch</div>
-        <div class="brand-sub">Multimodal CNN-NLP Fusion &middot; Spatio-Temporal DBSCAN &middot; MILP Routing</div>
+        <div class="brand-title">Bengaluru Road Intelligence</div>
+        <div class="brand-sub">Multimodal Triage &middot; Spatial DBSCAN &middot; MILP Dispatch</div>
       </div>
     </div>
 
     <nav class="nav-pills">
-      <button class="nav-btn active" onclick="switchView('ops', this)">Operations Console</button>
-      <button class="nav-btn" onclick="switchView('triage', this)">Multimodal Triage Lab</button>
-      <button class="nav-btn" onclick="switchView('benchmarks', this)">Benchmarks &amp; Matrix</button>
+      <button class="nav-btn active" onclick="switchView('ops', this)">Operations Map</button>
+      <button class="nav-btn" onclick="switchView('triage', this)">Multimodal Triage</button>
+      <button class="nav-btn" onclick="switchView('benchmarks', this)">Benchmarks</button>
     </nav>
 
     <div class="topbar-right">
-      <span class="status-badge"><span class="status-dot"></span>3 Ward Depots Online</span>
-      <a class="api-link" href="/docs" target="_blank">OpenAPI Docs</a>
+      <span class="status-pill"><span class="status-dot"></span>3 Depots Active</span>
+      <a class="api-link" href="/docs" target="_blank">API Docs</a>
     </div>
   </header>
 
@@ -477,9 +527,9 @@
     <!-- KPI Strip -->
     <section class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Raw Civic Reports</div>
+        <div class="kpi-label">Raw Civic Intake</div>
         <div class="kpi-val mono" id="kpi-raw">--</div>
-        <div class="kpi-foot">Bengaluru arterial corridors</div>
+        <div class="kpi-foot">Bengaluru corridors</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Canonical Incidents</div>
@@ -508,25 +558,25 @@
       <div class="control-bar">
         <div class="control-group">
           <div class="ctrl-item">
-            <label>Shift Capacity: <span class="mono" id="lbl-shift">420</span> min</label>
+            <label>Shift <span class="mono" id="lbl-shift">420</span>m</label>
             <input type="range" id="ctrl-shift" min="180" max="600" step="30" value="420" oninput="document.getElementById('lbl-shift').textContent=this.value" />
           </div>
           <div class="ctrl-item">
-            <label>Spatial Dedup Radius: <span class="mono" id="lbl-radius">180</span> m</label>
+            <label>Dedup <span class="mono" id="lbl-radius">180</span>m</label>
             <input type="range" id="ctrl-radius" min="60" max="400" step="20" value="180" oninput="document.getElementById('lbl-radius').textContent=this.value" />
           </div>
           <div class="ctrl-item">
-            <label>Temporal Window: <span class="mono" id="lbl-hours">48</span> h</label>
+            <label>Window <span class="mono" id="lbl-hours">48</span>h</label>
             <input type="range" id="ctrl-hours" min="6" max="96" step="6" value="48" oninput="document.getElementById('lbl-hours').textContent=this.value" />
           </div>
         </div>
         <div class="control-group">
           <div class="layer-toggles">
             <label><input type="checkbox" id="chk-routes" checked onchange="renderMapLayers()" /> Ward Routes</label>
-            <label><input type="checkbox" id="chk-inc" checked onchange="renderMapLayers()" /> Canonical Incidents</label>
+            <label><input type="checkbox" id="chk-inc" checked onchange="renderMapLayers()" /> Incidents</label>
             <label><input type="checkbox" id="chk-raw" onchange="renderMapLayers()" /> Raw Reports</label>
           </div>
-          <button class="btn-primary" onclick="refreshDispatch()">Re-Optimize MILP Dispatch</button>
+          <button class="btn-primary" onclick="refreshDispatch()">Re-Optimize Dispatch</button>
         </div>
       </div>
 
@@ -534,39 +584,46 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="panel-title">Bengaluru Road Network &amp; Field Dispatch Map</div>
-              <div class="panel-sub">Click any incident marker or depot pin to inspect severity, duplicate cluster count, and priority score.</div>
+              <div class="panel-title">Bengaluru Corridor Topology &amp; Routing</div>
+              <div class="panel-sub">Click any cluster marker or ward depot for priority, severity, and merged report counts.</div>
             </div>
-            <div class="panel-sub mono" id="map-legend">Amber: Pothole &middot; Cyan: Waterlogging &middot; Violet: Light &middot; Crimson: Tree</div>
           </div>
-          <div id="map"></div>
+          <div class="map-wrap">
+            <div id="map"></div>
+            <div class="map-legend-float">
+              <span class="leg-item"><span class="leg-dot" style="background:#f59e0b;"></span>Pothole</span>
+              <span class="leg-item"><span class="leg-dot" style="background:#38bdf8;"></span>Waterlogging</span>
+              <span class="leg-item"><span class="leg-dot" style="background:#a78bfa;"></span>Streetlight</span>
+              <span class="leg-item"><span class="leg-dot" style="background:#fb7185;"></span>Fallen Tree</span>
+            </div>
+          </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="panel-title">Zonal Crew Shift Schedule (MILP + 2-Opt)</div>
-              <div class="panel-sub">Transit vs. field repair intervals across Indiranagar, Silk Board, and Hebbal depots.</div>
+              <div class="panel-title">Zonal Crew Shift Schedule</div>
+              <div class="panel-sub">MILP + 2-Opt transit vs. field repair intervals across 3 ward depots.</div>
             </div>
           </div>
           <div class="panel-body">
-            <div style="height: 215px;">
+            <div style="height: 190px;">
               <canvas id="ganttChart"></canvas>
             </div>
-            <div class="crew-stack" id="crew-cards"></div>
+            <div class="crew-list" id="crew-cards"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- VIEW 2: MULTIMODAL TRIAGE LAB -->
+    <!-- VIEW 2: MULTIMODAL TRIAGE -->
     <section id="view-triage" class="view-hidden">
       <div class="two-col">
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="panel-title">Live Citizen Report &amp; Street Photo Intake</div>
-              <div class="panel-sub">Test ambiguous civic descriptions against real or synthesized Bengaluru road hazard imagery.</div>
+              <div class="panel-title">Citizen Report &amp; Street Photo Intake</div>
+              <div class="panel-sub">Test ambiguous complaint phrasing against uploaded or synthesized Bengaluru road frames.</div>
             </div>
           </div>
           <div class="panel-body">
@@ -577,18 +634,18 @@
               </div>
               <div class="field">
                 <label>Monsoon Intensity: <span class="mono" id="lbl-rain">0.75</span></label>
-                <input type="range" id="tr-rain" min="0" max="1" step="0.05" value="0.75" style="width:100%; margin-top:8px;" oninput="document.getElementById('lbl-rain').textContent=this.value" />
+                <input type="range" id="tr-rain" min="0" max="1" step="0.05" value="0.75" style="width:100%; margin-top:10px; accent-color:var(--accent);" oninput="document.getElementById('lbl-rain').textContent=this.value" />
               </div>
               <div class="field">
-                <label>Synthetic Frame Hazard</label>
+                <label>Simulated Frame Hazard</label>
                 <select id="tr-syn-haz"></select>
               </div>
               <div class="field">
-                <label>Simulated Severity (1-3)</label>
+                <label>Simulated Severity</label>
                 <select id="tr-syn-sev">
-                  <option value="1">1 - Minor / Routine</option>
-                  <option value="2">2 - Moderate / Lane Impact</option>
-                  <option value="3" selected>3 - Critical Arterial Hazard</option>
+                  <option value="1">1 - Minor</option>
+                  <option value="2">2 - Moderate</option>
+                  <option value="3" selected>3 - Critical</option>
                 </select>
               </div>
             </div>
@@ -605,7 +662,7 @@
 
             <div style="display:flex; gap:10px;">
               <button class="btn-secondary" onclick="generateSamplePhoto()">Generate Field Frame</button>
-              <button class="btn-primary" onclick="runLiveTriage()">Run Multimodal Triage &amp; Grad-CAM</button>
+              <button class="btn-primary" onclick="runLiveTriage()">Run Multimodal Triage</button>
             </div>
           </div>
         </div>
@@ -613,8 +670,8 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="panel-title">Multimodal Fusion Inference &amp; Visual Saliency</div>
-              <div class="panel-sub">Compares Text-Only, Vision-Only CNN, and Gated Fusion with Grad-CAM attribution.</div>
+              <div class="panel-title">Multimodal Fusion &amp; Grad-CAM Saliency</div>
+              <div class="panel-sub">Text-Only vs. Vision-Only CNN vs. Gated Fusion output.</div>
             </div>
           </div>
           <div class="panel-body">
@@ -636,18 +693,18 @@
       </div>
     </section>
 
-    <!-- VIEW 3: BENCHMARKS & MATRIX -->
+    <!-- VIEW 3: BENCHMARKS -->
     <section id="view-benchmarks" class="view-hidden">
-      <div class="two-col" style="margin-bottom:16px;">
+      <div class="two-col" style="margin-bottom:14px;">
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="panel-title">Modality Ablation (Cluster-Grouped Unseen Incidents)</div>
-              <div class="panel-sub">Duplicate clusters isolated strictly between train and test splits.</div>
+              <div class="panel-title">Modality Ablation (Unseen Incident Clusters)</div>
+              <div class="panel-sub">Cluster-grouped train/test split preventing duplicate leakage.</div>
             </div>
           </div>
           <div class="panel-body">
-            <div style="height:230px; margin-bottom:12px;"><canvas id="ablationChart"></canvas></div>
+            <div style="height:220px; margin-bottom:12px;"><canvas id="ablationChart"></canvas></div>
             <table id="ablation-table"></table>
           </div>
         </div>
@@ -655,12 +712,12 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="panel-title">Multi-Crew Dispatch Optimization Comparison</div>
-              <div class="panel-sub">Comparing FIFO, Greedy Nearest-Severity, and HiGHS MILP + 2-Opt Routing.</div>
+              <div class="panel-title">Dispatch Optimization Comparison</div>
+              <div class="panel-sub">FIFO vs. Greedy Nearest-Severity vs. HiGHS MILP + 2-Opt.</div>
             </div>
           </div>
           <div class="panel-body">
-            <div style="height:230px; margin-bottom:12px;"><canvas id="dispatchChart"></canvas></div>
+            <div style="height:220px; margin-bottom:12px;"><canvas id="dispatchChart"></canvas></div>
             <table id="dispatch-table"></table>
           </div>
         </div>
@@ -669,11 +726,11 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <div class="panel-title">Top Prioritized Incidents Queue (Bengaluru Corridors)</div>
-            <div class="panel-sub">Ranked by Escalation Priority Score combining severity, arterial traffic weight, monsoon intensity, and report consensus.</div>
+            <div class="panel-title">Prioritized Canonical Incident Queue</div>
+            <div class="panel-sub">Ranked by Escalation Priority Score across Bengaluru corridors.</div>
           </div>
         </div>
-        <div class="panel-body" style="padding:0;">
+        <div class="panel-body" style="padding:0; overflow-x:auto;">
           <table id="incidents-table"></table>
         </div>
       </div>
@@ -681,11 +738,14 @@
   </main>
 
   <script>
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+
     const HAZARD_HEX = {
-      pothole_roadway: '#d97706',
-      water_main_leak: '#0284c7',
-      streetlight_outage: '#7c3aed',
-      fallen_tree_obstruction: '#e11d48',
+      pothole_roadway: '#f59e0b',
+      water_main_leak: '#38bdf8',
+      streetlight_outage: '#a78bfa',
+      fallen_tree_obstruction: '#fb7185',
     };
 
     let META = null;
@@ -707,9 +767,9 @@
     }
 
     function initMap(center) {
-      map = L.map('map', { zoomControl: true }).setView([center[0], center[1] + 0.025], 12);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
+      map = L.map('map', { zoomControl: true }).setView([center[0], center[1] + 0.03], 12);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(map);
       layerRaw = L.layerGroup().addTo(map);
@@ -726,9 +786,9 @@
       if (document.getElementById('chk-raw').checked) {
         META.raw_reports.forEach(r => {
           L.circleMarker([r.lat, r.lon], {
-            radius: 3.5,
-            color: HAZARD_HEX[r.predicted_hazard] || '#64748b',
-            fillOpacity: 0.45,
+            radius: 3.2,
+            color: HAZARD_HEX[r.predicted_hazard] || '#94a3b8',
+            fillOpacity: 0.40,
             weight: 0,
           }).addTo(layerRaw);
         });
@@ -736,19 +796,19 @@
 
       if (document.getElementById('chk-inc').checked) {
         DISPATCH.incidents.forEach(inc => {
-          const col = HAZARD_HEX[inc.hazard_type] || '#1a73e8';
+          const col = HAZARD_HEX[inc.hazard_type] || '#38bdf8';
           L.circleMarker([inc.lat, inc.lon], {
-            radius: 4 + inc.severity_level * 2.2,
-            color: '#ffffff',
+            radius: 3.5 + inc.severity_level * 2.0,
+            color: '#0a0d14',
             weight: 1.5,
             fillColor: col,
-            fillOpacity: 0.88,
+            fillOpacity: 0.90,
           })
           .bindPopup(
             `<strong>${inc.incident_id}</strong> &middot; ${inc.hazard_label}<br/>` +
             `Corridor: ${inc.neighborhood.replace(/_/g, ' ')}<br/>` +
-            `Severity: ${inc.severity_level}/3 &middot; Reports merged: ${inc.report_count}<br/>` +
-            `Escalation Priority: <b>${inc.priority_score}</b>`
+            `Severity: ${inc.severity_level}/3 &middot; Merged: ${inc.report_count} reports<br/>` +
+            `Priority Score: <b>${inc.priority_score}</b>`
           )
           .addTo(layerIncidents);
         });
@@ -760,16 +820,16 @@
           const hex = `rgb(${r.color[0]}, ${r.color[1]}, ${r.color[2]})`;
           if (depot) {
             L.circleMarker([depot.lat, depot.lon], {
-              radius: 8,
-              color: '#0f172a',
-              weight: 2.5,
-              fillColor: '#ffffff',
+              radius: 7,
+              color: hex,
+              weight: 3,
+              fillColor: '#0a0d14',
               fillOpacity: 1,
-            }).bindPopup(`<strong>${r.crew_name}</strong><br/>Depot Origin`).addTo(layerRoutes);
+            }).bindPopup(`<strong>${r.crew_name}</strong><br/>Zonal Depot`).addTo(layerRoutes);
 
             if (r.stops.length > 0) {
               const pts = [[depot.lat, depot.lon], ...r.stops.map(s => [s.lat, s.lon])];
-              L.polyline(pts, { color: hex, weight: 3.2, opacity: 0.85, dashArray: '6, 4' }).addTo(layerRoutes);
+              L.polyline(pts, { color: hex, weight: 2.6, opacity: 0.85, dashArray: '5, 4' }).addTo(layerRoutes);
             }
           }
         });
@@ -800,8 +860,8 @@
         data: {
           labels,
           datasets: [
-            { label: 'Transit', data: transitData, backgroundColor: '#cbd5e1', borderRadius: 3, barThickness: 18 },
-            { label: 'Field Repair', data: repairData, backgroundColor: '#1a73e8', borderRadius: 3, barThickness: 18 },
+            { label: 'Transit', data: transitData, backgroundColor: '#334155', borderRadius: 3, barThickness: 16 },
+            { label: 'Field Repair', data: repairData, backgroundColor: '#38bdf8', borderRadius: 3, barThickness: 16 },
           ],
         },
         options: {
@@ -809,11 +869,11 @@
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            x: { min: 0, max: Math.max(shiftMins + 20, 440), title: { display: true, text: 'Shift Minutes Elapsed', font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+            x: { min: 0, max: Math.max(shiftMins + 20, 440), title: { display: true, text: 'Shift Minutes Elapsed', font: { size: 11 } } },
             y: { stacked: false, grid: { display: false } },
           },
           plugins: {
-            legend: { position: 'top', align: 'end', labels: { boxWidth: 12, font: { size: 11 } } },
+            legend: { position: 'top', align: 'end', labels: { boxWidth: 10, font: { size: 11 } } },
             tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw.info} (${c.raw.x[0].toFixed(0)}-${c.raw.x[1].toFixed(0)}m)` } },
           },
         },
@@ -821,23 +881,24 @@
 
       const container = document.getElementById('crew-cards');
       container.innerHTML = DISPATCH.routes.map(r => {
+        const depot = META.depots.find(d => d.crew_id === r.crew_id);
         const pct = Math.min(100, Math.round((r.total_minutes_used / shiftMins) * 100));
         const sw = `rgb(${r.color[0]}, ${r.color[1]}, ${r.color[2]})`;
-        const stopsHtml = r.stops.slice(0, 4).map(s =>
-          `<div class="stop-row"><span class="mono">${s.incident_id}</span><span>S${s.severity_level} &middot; ${s.eta_minutes}m</span></div>`
+        const pills = r.stops.slice(0, 5).map(s =>
+          `<span class="stop-pill mono">${s.incident_id} &middot; S${s.severity_level} &middot; ${s.eta_minutes}m</span>`
         ).join('');
-        const extra = r.stops.length > 4 ? `<div class="stop-row" style="color:#94a3b8;">+${r.stops.length - 4} more queued</div>` : '';
+        const extra = r.stops.length > 5 ? `<span class="stop-pill mono">+${r.stops.length - 5} queued</span>` : '';
         return `
-          <div class="crew-card">
-            <div>
-              <div class="crew-hdr">
-                <span class="crew-id mono">${r.crew_id}</span>
+          <div class="crew-row">
+            <div class="crew-row-top">
+              <div class="crew-left">
                 <span class="crew-swatch" style="background:${sw};"></span>
+                <span class="crew-name">${depot ? depot.name : r.crew_id}</span>
               </div>
-              <div class="crew-meta mono">${r.stops.length} stops &middot; ${r.total_distance_km} km &middot; ${pct}%</div>
-              <div class="prog-track"><div class="prog-fill" style="width:${pct}%;"></div></div>
+              <span class="crew-stats mono">${r.stops.length} stops &middot; ${r.total_distance_km} km &middot; ${pct}% shift</span>
             </div>
-            <div>${stopsHtml}${extra}</div>
+            <div class="prog-track"><div class="prog-fill" style="width:${pct}%; background:${sw};"></div></div>
+            <div class="stop-pills">${pills}${extra}</div>
           </div>`;
       }).join('');
     }
@@ -869,8 +930,8 @@
         data: {
           labels: ab.map(x => x.modality.split('(')[0].trim()),
           datasets: [
-            { label: 'Hazard Macro-F1', data: ab.map(x => x.hazard_macro_f1), backgroundColor: '#1a73e8', borderRadius: 4 },
-            { label: 'Severity Exact Acc', data: ab.map(x => x.severity_exact_acc), backgroundColor: '#059669', borderRadius: 4 },
+            { label: 'Hazard Macro-F1', data: ab.map(x => x.hazard_macro_f1), backgroundColor: '#38bdf8', borderRadius: 4 },
+            { label: 'Severity Exact Acc', data: ab.map(x => x.severity_exact_acc), backgroundColor: '#34d399', borderRadius: 4 },
           ],
         },
         options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0.5, max: 1.05 } } },
@@ -889,8 +950,8 @@
         data: {
           labels: dc.map(x => x.strategy),
           datasets: [
-            { label: 'Priority Resolved', data: dc.map(x => x.total_priority_resolved), backgroundColor: '#1a73e8', borderRadius: 4 },
-            { label: 'Distance (km)', data: dc.map(x => x.total_distance_km), backgroundColor: '#94a3b8', borderRadius: 4 },
+            { label: 'Priority Resolved', data: dc.map(x => x.total_priority_resolved), backgroundColor: '#38bdf8', borderRadius: 4 },
+            { label: 'Distance (km)', data: dc.map(x => x.total_distance_km), backgroundColor: '#475569', borderRadius: 4 },
           ],
         },
         options: { responsive: true, maintainAspectRatio: false },
@@ -902,17 +963,17 @@
         `</tbody>`;
 
       document.getElementById('incidents-table').innerHTML =
-        `<thead><tr><th>Incident</th><th>Corridor</th><th>Hazard</th><th>Severity</th><th>Reports Merged</th><th>Priority Score</th><th>Sample Complaint</th></tr></thead><tbody>` +
+        `<thead><tr><th>Incident</th><th>Corridor</th><th>Hazard</th><th>Severity</th><th>Merged</th><th>Priority</th><th>Sample Complaint</th></tr></thead><tbody>` +
         DISPATCH.incidents.slice(0, 14).map(inc => {
-          const col = HAZARD_HEX[inc.hazard_type] || '#475569';
+          const col = HAZARD_HEX[inc.hazard_type] || '#94a3b8';
           return `<tr>
             <td class="mono"><strong>${inc.incident_id}</strong></td>
             <td>${inc.neighborhood.replace(/_/g, ' ')}</td>
-            <td><span class="pill" style="background:${col}18; color:${col};">${inc.hazard_label}</span></td>
+            <td><span class="pill" style="background:${col}20; color:${col};">${inc.hazard_label}</span></td>
             <td class="mono">${inc.severity_level}/3 (${inc.severity_score})</td>
             <td class="mono">${inc.report_count}</td>
             <td class="mono"><strong>${inc.priority_score}</strong></td>
-            <td style="color:#475569;">${inc.sample_description}</td>
+            <td style="color:#94a3b8;">${inc.sample_description}</td>
           </tr>`;
         }).join('') +
         `</tbody>`;
@@ -987,7 +1048,7 @@
 
       const probsHtml = Object.entries(out.hazard_probabilities).map(([k, p]) => {
         const pct = (p * 100).toFixed(1);
-        const col = HAZARD_HEX[k] || '#1a73e8';
+        const col = HAZARD_HEX[k] || '#38bdf8';
         return `
           <div class="prob-row">
             <div class="prob-lbl"><span>${META.hazard_labels[k] || k}</span><span class="mono">${pct}%</span></div>
@@ -1002,7 +1063,7 @@
 
       document.getElementById('triage-summary').innerHTML =
         `<strong>Fused Prediction:</strong> ${out.predicted_hazard_label} &middot; Severity <b>${out.severity_level}/3</b> (${out.severity_score}) &middot; Entropy ${out.uncertainty_entropy}<br/>` +
-        `<span style="color:#475569;">Text-Only: ${out.text_only_hazard} | Vision-Only: ${out.vision_only_hazard}</span><br/>` +
+        `<span style="color:var(--text-2);">Text-Only: ${out.text_only_hazard} | Vision-Only: ${out.vision_only_hazard}</span><br/>` +
         clusterText;
     }
 

@@ -36,7 +36,7 @@ def test_fastapi_endpoints() -> None:
 
     r_ui = client.get("/")
     assert r_ui.status_code == 200
-    assert "Bengaluru Civic Triage" in r_ui.text
+    assert "Bengaluru Road Intelligence" in r_ui.text
 
     r_meta = client.get("/api/meta")
     assert r_meta.status_code == 200
