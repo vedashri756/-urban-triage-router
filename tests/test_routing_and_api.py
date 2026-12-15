@@ -42,12 +42,12 @@ def test_fastapi_endpoints() -> None:
         "/triage",
         json={
             "report_id": "test_01",
-            "description": "huge water main break flooding intersection urgent",
-            "lat": 47.6080,
-            "lon": -122.3350,
+            "description": "major stormwater break flooding outer ring road junction urgent",
+            "lat": 12.9279,
+            "lon": 77.6762,
             "rain_index": 0.8,
             "hour_of_day": 15,
-            "arterial_weight": 1.35,
+            "arterial_weight": 1.45,
         },
     )
     assert r_t.status_code == 200

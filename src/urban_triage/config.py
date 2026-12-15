@@ -1,4 +1,4 @@
-"""Central configuration, hazard definitions, neighborhood geometry, and crew specs."""
+"""Central configuration, hazard definitions, Bengaluru road corridors, and crew depots."""
 
 from pathlib import Path
 
@@ -17,20 +17,20 @@ HAZARD_CLASSES: list[str] = [
 ]
 
 HAZARD_LABELS: dict[str, str] = {
-    "pothole_roadway": "Pothole / Roadway Cavity",
-    "water_main_leak": "Water Main / Flooding",
-    "streetlight_outage": "Streetlight / Signal Outage",
+    "pothole_roadway": "Carriageway Pothole",
+    "water_main_leak": "Waterlogging / Main Leak",
+    "streetlight_outage": "Streetlight / Signal Fault",
     "fallen_tree_obstruction": "Fallen Tree / Obstruction",
 }
 
 HAZARD_COLORS_RGB: dict[str, list[int]] = {
-    "pothole_roadway": [245, 158, 11],       # Amber
-    "water_main_leak": [56, 189, 248],       # Cyan
-    "streetlight_outage": [168, 85, 247],    # Purple
-    "fallen_tree_obstruction": [239, 68, 68] # Red
+    "pothole_roadway": [217, 119, 6],
+    "water_main_leak": [14, 165, 233],
+    "streetlight_outage": [139, 92, 246],
+    "fallen_tree_obstruction": [225, 29, 72],
 }
 
-# Estimated field repair duration (minutes) and SLA window (hours) by hazard type
+# Estimated field repair duration (minutes) by hazard type
 REPAIR_DURATION_MINS: dict[str, int] = {
     "pothole_roadway": 45,
     "water_main_leak": 95,
@@ -38,21 +38,21 @@ REPAIR_DURATION_MINS: dict[str, int] = {
     "fallen_tree_obstruction": 75,
 }
 
-# Realistic metro dispatch grid (modeled on Seattle-area central corridors)
-CITY_CENTER = (47.6062, -122.3321)
+# Bengaluru metropolitan road network corridors
+CITY_CENTER = (12.9716, 77.5946)
 
 NEIGHBORHOOD_ZONES: dict[str, dict] = {
-    "downtown_core": {"lat": 47.6080, "lon": -122.3350, "arterial_weight": 1.35},
-    "capitol_hill": {"lat": 47.6253, "lon": -122.3222, "arterial_weight": 1.15},
-    "south_lake_union": {"lat": 47.6245, "lon": -122.3380, "arterial_weight": 1.25},
-    "ballard_corridor": {"lat": 47.6677, "lon": -122.3820, "arterial_weight": 1.00},
-    "beacon_hill": {"lat": 47.5790, "lon": -122.3115, "arterial_weight": 0.95},
-    "university_district": {"lat": 47.6615, "lon": -122.3130, "arterial_weight": 1.20},
-    "sodo_industrial": {"lat": 47.5810, "lon": -122.3340, "arterial_weight": 1.30},
+    "indiranagar_100ft": {"lat": 12.9784, "lon": 77.6408, "arterial_weight": 1.30},
+    "koramangala_sony": {"lat": 12.9352, "lon": 77.6245, "arterial_weight": 1.35},
+    "silk_board_junction": {"lat": 12.9177, "lon": 77.6238, "arterial_weight": 1.50},
+    "bellandur_orr": {"lat": 12.9279, "lon": 77.6762, "arterial_weight": 1.45},
+    "whitefield_itpl": {"lat": 12.9698, "lon": 77.7500, "arterial_weight": 1.25},
+    "hebbal_flyover": {"lat": 13.0358, "lon": 77.5970, "arterial_weight": 1.40},
+    "jayanagar_4th": {"lat": 12.9250, "lon": 77.5938, "arterial_weight": 1.10},
 }
 
 CREW_DEPOTS: list[dict] = [
-    {"crew_id": "CREW_NORTH", "name": "North District Unit", "lat": 47.6520, "lon": -122.3350, "color": [34, 211, 238]},
-    {"crew_id": "CREW_CENTRAL", "name": "Central Rapid Response", "lat": 47.6062, "lon": -122.3321, "color": [250, 204, 21]},
-    {"crew_id": "CREW_SOUTH", "name": "South Arterial Unit", "lat": 47.5805, "lon": -122.3250, "color": [74, 222, 128]},
+    {"crew_id": "WARD_EAST_01", "name": "East Zone Depot (Indiranagar)", "lat": 12.9780, "lon": 77.6420, "color": [56, 189, 248]},
+    {"crew_id": "WARD_SOUTH_02", "name": "South Arterial Unit (Silk Board)", "lat": 12.9185, "lon": 77.6230, "color": [245, 158, 11]},
+    {"crew_id": "WARD_NORTH_03", "name": "North Corridor Unit (Hebbal)", "lat": 13.0320, "lon": 77.5950, "color": [52, 211, 153]},
 ]
