@@ -13,13 +13,19 @@ An end-to-end municipal AI & Operations Research platform built for **Indian urb
 4. **Civic Operations Console & FastAPI (`ui/app.py`, `api/main.py`)**:
    - CSS-grid aligned dark-slate operations console with a 3D **PyDeck** Bengaluru corridor map, **Crew Shift Gantt Timeline** (Transit vs. Field Repair), **Corridor Severity Heatmap**, live **Multimodal Intake & Grad-CAM Inspector** (with street photo upload), and REST endpoints (`/triage`, `/dispatch`, `/benchmarks`, `/health`).
 
-## Quickstart
+## Run Locally
 ```bash
+git clone https://github.com/vedashri756/-urban-triage-router.git
+cd -urban-triage-router
 pip install -e ".[dev]"
 python scripts/run_benchmark.py
 pytest -v
 uvicorn urban_triage.api.main:app --port 8503
 ```
-Open **http://localhost:8503** for the web command center (or **http://localhost:8503/docs** for the interactive OpenAPI Swagger UI).
+Once the local server is running, visit ``http://localhost:8503`` in your browser for the web console (or ``http://localhost:8503/docs`` for the OpenAPI Swagger UI).
 
-*(Optional secondary Streamlit console: `streamlit run src/urban_triage/ui/app.py`)*
+### Run with Docker
+```bash
+docker build -t urban-triage-router .
+docker run -p 8000:8000 urban-triage-router
+```
