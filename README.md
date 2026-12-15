@@ -1,0 +1,26 @@
+# CivicOps Dispatch — Urban Infrastructure Multimodal Triage & Routing
+
+An end-to-end municipal AI & Operations Research platform that ingests messy citizen 311 reports (street photos + unstructured text + storm/arterial context), fuses vision and NLP predictions via a **PyTorch Gated Multimodal CNN+NLP Network with Grad-CAM saliency**, deduplicates redundant reports via **Spatio-Temporal DBSCAN**, and dispatches field crews using a **HiGHS MILP + 2-Opt TSP Router**.
+
+## Architecture
+1. **Multimodal Gated Fusion + Grad-CAM (`models/multimodal.py`)**:
+   - Compares **Text-Only**, **Vision-Only CNN**, and **Attention-Gated Multimodal Fusion** (`CNN + TF-IDF + Rain/Time/Arterial Context`) on cluster-grouped unseen incidents (`Macro-F1 1.0000`, `Severity Exact Acc 0.8676` vs. `0.8235` text-only and `0.7647` vision-only).
+   - Generates live **Grad-CAM spatial saliency heatmaps** highlighting the exact image pixels driving hazard & severity predictions.
+2. **Spatio-Temporal DBSCAN Deduplication (`spatial/dedup.py`)**:
+   - Projects coordinates into planar km + scaled time to merge nearby same-hazard reports (`<= 180m`, `<= 48h`), eliminating **`43.99%`** redundant truck rolls (`ARI 0.8175`) and computing storm/arterial escalation priority scores.
+3. **Capacitated Multi-Crew MILP + 2-Opt Routing (`routing/optimizer.py`)**:
+   - Uses `scipy.optimize.milp` (HiGHS solver) + 2-opt local tour refinement across 3 municipal depots, outperforming FIFO by **+145.3% total risk-weighted priority resolved** (`276.07` vs. `112.56`) while cutting travel distance by **76.4%**. See [BENCHMARKS.md](BENCHMARKS.md).
+4. **Dark Operations Command Center & FastAPI (`ui/app.py`, `api/main.py`)**:
+   - Interactive **3D PyDeck** map (`ColumnLayer` severity towers, `PathLayer` crew routes, `ScatterplotLayer` raw reports, `HexagonLayer` density), live **Multimodal Intake & Grad-CAM Inspector** (with street photo upload), and REST endpoints (`/triage`, `/dispatch`, `/benchmarks`, `/health`).
+
+## Quickstart
+```bash
+pip install -e ".[dev]"
+python scripts/run_benchmark.py
+pytest -v
+streamlit run src/urban_triage/ui/app.py --server.port 8503
+```
+Or launch the FastAPI service:
+```bash
+uvicorn urban_triage.api.main:app --reload
+```
