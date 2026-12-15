@@ -27,5 +27,5 @@ Once the local server is running, visit ``http://localhost:8503`` in your browse
 ### Run with Docker
 ```bash
 docker build -t urban-triage-router .
-docker run -p 8000:8000 urban-triage-router
+docker run -p 7860:7860 urban-triage-router
 ```

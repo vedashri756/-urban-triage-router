@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: urban-triage-router
+    runtime: python
+    plan: free
+    buildCommand: pip install -e . && python scripts/run_benchmark.py
+    startCommand: uvicorn urban_triage.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
