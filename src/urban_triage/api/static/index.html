@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bengaluru Civic Triage &amp; Dispatch Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --primary-soft: #e8f0fe;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --cyan: #0284c7;
+      --violet: #7c3aed;
+      --crimson: #e11d48;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top App Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      height: 60px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      background: var(--primary);
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+    }
+    .brand-title {
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .nav-pills {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { color: var(--text); }
+    .nav-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+      font-weight: 600;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid #a7f3d0;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+    .api-link {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    .api-link:hover { border-color: var(--border-strong); color: var(--text); }
+
+    /* Main Container */
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 24px 36px 24px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .kpi-val {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 6px 0 4px 0;
+      letter-spacing: -0.02em;
+    }
+    .kpi-foot {
+      font-size: 0.76rem;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    /* Filter / Control Bar */
+    .control-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .ctrl-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ctrl-item label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .ctrl-item input[type="range"] {
+      width: 140px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Cards & Grids */
+    .ops-split {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-head {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+    .panel-title {
+      font-size: 0.90rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .panel-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .panel-body {
+      padding: 16px 18px;
+    }
+
+    #map {
+      width: 100%;
+      height: 540px;
+      z-index: 1;
+    }
+
+    .layer-toggles {
+      display: flex;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+    .layer-toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    /* Crew Cards */
+    .crew-stack {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .crew-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .crew-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .crew-id { font-size: 0.78rem; font-weight: 700; color: var(--text); }
+    .crew-swatch { width: 9px; height: 9px; border-radius: 50%; }
+    .crew-meta { font-size: 0.71rem; color: var(--text-secondary); margin: 4px 0 7px 0; }
+    .prog-track { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+    .prog-fill { height: 100%; background: var(--primary); border-radius: 99px; }
+    .stop-row {
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      padding: 2px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Triage Lab */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+    .field select, .field textarea, .field input[type="file"] {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .img-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .img-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--surface-subtle);
+      text-align: center;
+    }
+    .img-box img {
+      width: 168px;
+      height: 168px;
+      border-radius: 6px;
+      image-rendering: pixelated;
+      border: 1px solid var(--border);
+    }
+    .img-cap { font-size: 0.74rem; font-weight: 600; color: var(--text-muted); margin-top: 6px; }
+
+    .prob-row { margin-bottom: 8px; }
+    .prob-lbl { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 3px; }
+    .prob-bar { height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+    .prob-fill { height: 100%; background: var(--primary); border-radius: 99px; }
+
+    .result-banner {
+      border-radius: 7px;
+      padding: 11px 14px;
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      font-size: 0.82rem;
+      color: #1e3a8a;
+      margin-top: 10px;
+    }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    tr:last-child td { border-bottom: none; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 600;
+    }
+
+    .view-hidden { display: none; }
+
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ops-split, .two-col { grid-template-columns: 1fr; }
+      .crew-stack { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+          <path d="M2 17l10 5 10-5"></path>
+          <path d="M2 12l10 5 10-5"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Bengaluru Civic Triage &amp; Dispatch</div>
+        <div class="brand-sub">Multimodal CNN-NLP Fusion &middot; Spatio-Temporal DBSCAN &middot; MILP Routing</div>
+      </div>
+    </div>
+
+    <nav class="nav-pills">
+      <button class="nav-btn active" onclick="switchView('ops', this)">Operations Console</button>
+      <button class="nav-btn" onclick="switchView('triage', this)">Multimodal Triage Lab</button>
+      <button class="nav-btn" onclick="switchView('benchmarks', this)">Benchmarks &amp; Matrix</button>
+    </nav>
+
+    <div class="topbar-right">
+      <span class="status-badge"><span class="status-dot"></span>3 Ward Depots Online</span>
+      <a class="api-link" href="/docs" target="_blank">OpenAPI Docs</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Raw Civic Reports</div>
+        <div class="kpi-val mono" id="kpi-raw">--</div>
+        <div class="kpi-foot">Bengaluru arterial corridors</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Canonical Incidents</div>
+        <div class="kpi-val mono" id="kpi-inc">--</div>
+        <div class="kpi-foot" id="kpi-dedup">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Critical SLA Met</div>
+        <div class="kpi-val mono" id="kpi-sla">--</div>
+        <div class="kpi-foot" id="kpi-sla-delta">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">MILP Dispatched</div>
+        <div class="kpi-val mono" id="kpi-disp">--</div>
+        <div class="kpi-foot" id="kpi-dist">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Fusion Macro-F1</div>
+        <div class="kpi-val mono" id="kpi-f1">--</div>
+        <div class="kpi-foot" id="kpi-f1-sub">--</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: OPERATIONS CONSOLE -->
+    <section id="view-ops">
+      <div class="control-bar">
+        <div class="control-group">
+          <div class="ctrl-item">
+            <label>Shift Capacity: <span class="mono" id="lbl-shift">420</span> min</label>
+            <input type="range" id="ctrl-shift" min="180" max="600" step="30" value="420" oninput="document.getElementById('lbl-shift').textContent=this.value" />
+          </div>
+          <div class="ctrl-item">
+            <label>Spatial Dedup Radius: <span class="mono" id="lbl-radius">180</span> m</label>
+            <input type="range" id="ctrl-radius" min="60" max="400" step="20" value="180" oninput="document.getElementById('lbl-radius').textContent=this.value" />
+          </div>
+          <div class="ctrl-item">
+            <label>Temporal Window: <span class="mono" id="lbl-hours">48</span> h</label>
+            <input type="range" id="ctrl-hours" min="6" max="96" step="6" value="48" oninput="document.getElementById('lbl-hours').textContent=this.value" />
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="layer-toggles">
+            <label><input type="checkbox" id="chk-routes" checked onchange="renderMapLayers()" /> Ward Routes</label>
+            <label><input type="checkbox" id="chk-inc" checked onchange="renderMapLayers()" /> Canonical Incidents</label>
+            <label><input type="checkbox" id="chk-raw" onchange="renderMapLayers()" /> Raw Reports</label>
+          </div>
+          <button class="btn-primary" onclick="refreshDispatch()">Re-Optimize MILP Dispatch</button>
+        </div>
+      </div>
+
+      <div class="ops-split">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Bengaluru Road Network &amp; Field Dispatch Map</div>
+              <div class="panel-sub">Click any incident marker or depot pin to inspect severity, duplicate cluster count, and priority score.</div>
+            </div>
+            <div class="panel-sub mono" id="map-legend">Amber: Pothole &middot; Cyan: Waterlogging &middot; Violet: Light &middot; Crimson: Tree</div>
+          </div>
+          <div id="map"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Zonal Crew Shift Schedule (MILP + 2-Opt)</div>
+              <div class="panel-sub">Transit vs. field repair intervals across Indiranagar, Silk Board, and Hebbal depots.</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div style="height: 215px;">
+              <canvas id="ganttChart"></canvas>
+            </div>
+            <div class="crew-stack" id="crew-cards"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MULTIMODAL TRIAGE LAB -->
+    <section id="view-triage" class="view-hidden">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Live Citizen Report &amp; Street Photo Intake</div>
+              <div class="panel-sub">Test ambiguous civic descriptions against real or synthesized Bengaluru road hazard imagery.</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label>Bengaluru Corridor</label>
+                <select id="tr-corridor"></select>
+              </div>
+              <div class="field">
+                <label>Monsoon Intensity: <span class="mono" id="lbl-rain">0.75</span></label>
+                <input type="range" id="tr-rain" min="0" max="1" step="0.05" value="0.75" style="width:100%; margin-top:8px;" oninput="document.getElementById('lbl-rain').textContent=this.value" />
+              </div>
+              <div class="field">
+                <label>Synthetic Frame Hazard</label>
+                <select id="tr-syn-haz"></select>
+              </div>
+              <div class="field">
+                <label>Simulated Severity (1-3)</label>
+                <select id="tr-syn-sev">
+                  <option value="1">1 - Minor / Routine</option>
+                  <option value="2">2 - Moderate / Lane Impact</option>
+                  <option value="3" selected>3 - Critical Arterial Hazard</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field" style="margin-bottom: 12px;">
+              <label>Optional: Upload Custom Road Photo (PNG/JPG)</label>
+              <input type="file" id="tr-upload" accept="image/png,image/jpeg" onchange="handleFileUpload(event)" />
+            </div>
+
+            <div class="field" style="margin-bottom: 14px;">
+              <label>Citizen Complaint Text</label>
+              <textarea id="tr-desc" rows="3">serious civic hazard near bellandur outer ring road junction after heavy monsoon rain</textarea>
+            </div>
+
+            <div style="display:flex; gap:10px;">
+              <button class="btn-secondary" onclick="generateSamplePhoto()">Generate Field Frame</button>
+              <button class="btn-primary" onclick="runLiveTriage()">Run Multimodal Triage &amp; Grad-CAM</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Multimodal Fusion Inference &amp; Visual Saliency</div>
+              <div class="panel-sub">Compares Text-Only, Vision-Only CNN, and Gated Fusion with Grad-CAM attribution.</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="img-pair">
+              <div class="img-box">
+                <img id="img-input" alt="Field frame" />
+                <div class="img-cap">Inspection Frame</div>
+              </div>
+              <div class="img-box">
+                <img id="img-gradcam" alt="Grad-CAM activation" />
+                <div class="img-cap">CNN Grad-CAM Saliency</div>
+              </div>
+            </div>
+
+            <div id="prob-bars"></div>
+            <div class="result-banner" id="triage-summary">Run multimodal triage to inspect predictions and spatial cluster matching.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: BENCHMARKS & MATRIX -->
+    <section id="view-benchmarks" class="view-hidden">
+      <div class="two-col" style="margin-bottom:16px;">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Modality Ablation (Cluster-Grouped Unseen Incidents)</div>
+              <div class="panel-sub">Duplicate clusters isolated strictly between train and test splits.</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div style="height:230px; margin-bottom:12px;"><canvas id="ablationChart"></canvas></div>
+            <table id="ablation-table"></table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Multi-Crew Dispatch Optimization Comparison</div>
+              <div class="panel-sub">Comparing FIFO, Greedy Nearest-Severity, and HiGHS MILP + 2-Opt Routing.</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div style="height:230px; margin-bottom:12px;"><canvas id="dispatchChart"></canvas></div>
+            <table id="dispatch-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Top Prioritized Incidents Queue (Bengaluru Corridors)</div>
+            <div class="panel-sub">Ranked by Escalation Priority Score combining severity, arterial traffic weight, monsoon intensity, and report consensus.</div>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <table id="incidents-table"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const HAZARD_HEX = {
+      pothole_roadway: '#d97706',
+      water_main_leak: '#0284c7',
+      streetlight_outage: '#7c3aed',
+      fallen_tree_obstruction: '#e11d48',
+    };
+
+    let META = null;
+    let DISPATCH = null;
+    let map = null;
+    let layerRoutes = null, layerIncidents = null, layerRaw = null;
+    let ganttChart = null, ablationChart = null, dispatchChart = null;
+    let activeImageB64 = null;
+
+    function switchView(viewId, btn) {
+      ['ops', 'triage', 'benchmarks'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('view-hidden', v !== viewId);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (viewId === 'ops' && map) {
+        setTimeout(() => map.invalidateSize(), 60);
+      }
+    }
+
+    function initMap(center) {
+      map = L.map('map', { zoomControl: true }).setView([center[0], center[1] + 0.025], 12);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        maxZoom: 19,
+      }).addTo(map);
+      layerRaw = L.layerGroup().addTo(map);
+      layerIncidents = L.layerGroup().addTo(map);
+      layerRoutes = L.layerGroup().addTo(map);
+    }
+
+    function renderMapLayers() {
+      if (!map || !DISPATCH || !META) return;
+      layerRaw.clearLayers();
+      layerIncidents.clearLayers();
+      layerRoutes.clearLayers();
+
+      if (document.getElementById('chk-raw').checked) {
+        META.raw_reports.forEach(r => {
+          L.circleMarker([r.lat, r.lon], {
+            radius: 3.5,
+            color: HAZARD_HEX[r.predicted_hazard] || '#64748b',
+            fillOpacity: 0.45,
+            weight: 0,
+          }).addTo(layerRaw);
+        });
+      }
+
+      if (document.getElementById('chk-inc').checked) {
+        DISPATCH.incidents.forEach(inc => {
+          const col = HAZARD_HEX[inc.hazard_type] || '#1a73e8';
+          L.circleMarker([inc.lat, inc.lon], {
+            radius: 4 + inc.severity_level * 2.2,
+            color: '#ffffff',
+            weight: 1.5,
+            fillColor: col,
+            fillOpacity: 0.88,
+          })
+          .bindPopup(
+            `<strong>${inc.incident_id}</strong> &middot; ${inc.hazard_label}<br/>` +
+            `Corridor: ${inc.neighborhood.replace(/_/g, ' ')}<br/>` +
+            `Severity: ${inc.severity_level}/3 &middot; Reports merged: ${inc.report_count}<br/>` +
+            `Escalation Priority: <b>${inc.priority_score}</b>`
+          )
+          .addTo(layerIncidents);
+        });
+      }
+
+      if (document.getElementById('chk-routes').checked) {
+        DISPATCH.routes.forEach(r => {
+          const depot = META.depots.find(d => d.crew_id === r.crew_id);
+          const hex = `rgb(${r.color[0]}, ${r.color[1]}, ${r.color[2]})`;
+          if (depot) {
+            L.circleMarker([depot.lat, depot.lon], {
+              radius: 8,
+              color: '#0f172a',
+              weight: 2.5,
+              fillColor: '#ffffff',
+              fillOpacity: 1,
+            }).bindPopup(`<strong>${r.crew_name}</strong><br/>Depot Origin`).addTo(layerRoutes);
+
+            if (r.stops.length > 0) {
+              const pts = [[depot.lat, depot.lon], ...r.stops.map(s => [s.lat, s.lon])];
+              L.polyline(pts, { color: hex, weight: 3.2, opacity: 0.85, dashArray: '6, 4' }).addTo(layerRoutes);
+            }
+          }
+        });
+      }
+    }
+
+    function renderGanttAndCrews(shiftMins) {
+      const ctx = document.getElementById('ganttChart').getContext('2d');
+      const labels = DISPATCH.routes.map(r => r.crew_id);
+      const transitData = [];
+      const repairData = [];
+
+      DISPATCH.routes.forEach(r => {
+        let cursor = 0;
+        r.stops.forEach(s => {
+          if (s.eta_minutes > cursor) {
+            transitData.push({ y: r.crew_id, x: [cursor, s.eta_minutes], info: `Transit to ${s.incident_id}` });
+          }
+          const end = s.eta_minutes + s.repair_minutes;
+          repairData.push({ y: r.crew_id, x: [s.eta_minutes, end], info: `${s.incident_id} (S${s.severity_level}, ${s.repair_minutes}m)` });
+          cursor = end;
+        });
+      });
+
+      if (ganttChart) ganttChart.destroy();
+      ganttChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Transit', data: transitData, backgroundColor: '#cbd5e1', borderRadius: 3, barThickness: 18 },
+            { label: 'Field Repair', data: repairData, backgroundColor: '#1a73e8', borderRadius: 3, barThickness: 18 },
+          ],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { min: 0, max: Math.max(shiftMins + 20, 440), title: { display: true, text: 'Shift Minutes Elapsed', font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+            y: { stacked: false, grid: { display: false } },
+          },
+          plugins: {
+            legend: { position: 'top', align: 'end', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw.info} (${c.raw.x[0].toFixed(0)}-${c.raw.x[1].toFixed(0)}m)` } },
+          },
+        },
+      });
+
+      const container = document.getElementById('crew-cards');
+      container.innerHTML = DISPATCH.routes.map(r => {
+        const pct = Math.min(100, Math.round((r.total_minutes_used / shiftMins) * 100));
+        const sw = `rgb(${r.color[0]}, ${r.color[1]}, ${r.color[2]})`;
+        const stopsHtml = r.stops.slice(0, 4).map(s =>
+          `<div class="stop-row"><span class="mono">${s.incident_id}</span><span>S${s.severity_level} &middot; ${s.eta_minutes}m</span></div>`
+        ).join('');
+        const extra = r.stops.length > 4 ? `<div class="stop-row" style="color:#94a3b8;">+${r.stops.length - 4} more queued</div>` : '';
+        return `
+          <div class="crew-card">
+            <div>
+              <div class="crew-hdr">
+                <span class="crew-id mono">${r.crew_id}</span>
+                <span class="crew-swatch" style="background:${sw};"></span>
+              </div>
+              <div class="crew-meta mono">${r.stops.length} stops &middot; ${r.total_distance_km} km &middot; ${pct}%</div>
+              <div class="prog-track"><div class="prog-fill" style="width:${pct}%;"></div></div>
+            </div>
+            <div>${stopsHtml}${extra}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderKPIs() {
+      const milp = DISPATCH.strategy_comparison.find(s => s.strategy.includes('MILP'));
+      const fifo = DISPATCH.strategy_comparison.find(s => s.strategy.includes('FIFO'));
+      const slaDiff = (milp.critical_sla_pct - fifo.critical_sla_pct).toFixed(1);
+      const fus = META.ablation_metrics[META.ablation_metrics.length - 1];
+      const txt = META.ablation_metrics[0];
+
+      document.getElementById('kpi-raw').textContent = DISPATCH.raw_report_count;
+      document.getElementById('kpi-inc').textContent = DISPATCH.deduplicated_incident_count;
+      document.getElementById('kpi-dedup').textContent = `-${DISPATCH.duplicate_reduction_pct}% duplicate rolls`;
+      document.getElementById('kpi-sla').textContent = `${milp.critical_sla_pct}%`;
+      document.getElementById('kpi-sla-delta').textContent = `+${slaDiff} pp vs FIFO`;
+      document.getElementById('kpi-disp').textContent = milp.incidents_resolved;
+      document.getElementById('kpi-dist').textContent = `${milp.total_distance_km} km total tour`;
+      document.getElementById('kpi-f1').textContent = fus.hazard_macro_f1.toFixed(3);
+      document.getElementById('kpi-f1-sub').textContent = `vs ${txt.hazard_macro_f1.toFixed(3)} text-only`;
+    }
+
+    function renderBenchmarks() {
+      const ab = META.ablation_metrics;
+      const abCtx = document.getElementById('ablationChart').getContext('2d');
+      if (ablationChart) ablationChart.destroy();
+      ablationChart = new Chart(abCtx, {
+        type: 'bar',
+        data: {
+          labels: ab.map(x => x.modality.split('(')[0].trim()),
+          datasets: [
+            { label: 'Hazard Macro-F1', data: ab.map(x => x.hazard_macro_f1), backgroundColor: '#1a73e8', borderRadius: 4 },
+            { label: 'Severity Exact Acc', data: ab.map(x => x.severity_exact_acc), backgroundColor: '#059669', borderRadius: 4 },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0.5, max: 1.05 } } },
+      });
+
+      document.getElementById('ablation-table').innerHTML =
+        `<thead><tr><th>Modality</th><th>Macro-F1</th><th>Sev MAE</th><th>Sev Exact Acc</th></tr></thead><tbody>` +
+        ab.map(r => `<tr><td>${r.modality}</td><td class="mono">${r.hazard_macro_f1.toFixed(4)}</td><td class="mono">${r.severity_mae.toFixed(4)}</td><td class="mono">${r.severity_exact_acc.toFixed(4)}</td></tr>`).join('') +
+        `</tbody>`;
+
+      const dc = DISPATCH.strategy_comparison;
+      const dcCtx = document.getElementById('dispatchChart').getContext('2d');
+      if (dispatchChart) dispatchChart.destroy();
+      dispatchChart = new Chart(dcCtx, {
+        type: 'bar',
+        data: {
+          labels: dc.map(x => x.strategy),
+          datasets: [
+            { label: 'Priority Resolved', data: dc.map(x => x.total_priority_resolved), backgroundColor: '#1a73e8', borderRadius: 4 },
+            { label: 'Distance (km)', data: dc.map(x => x.total_distance_km), backgroundColor: '#94a3b8', borderRadius: 4 },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false },
+      });
+
+      document.getElementById('dispatch-table').innerHTML =
+        `<thead><tr><th>Strategy</th><th>Resolved</th><th>Crit SLA%</th><th>Priority Sum</th><th>Dist (km)</th></tr></thead><tbody>` +
+        dc.map(r => `<tr><td>${r.strategy}</td><td class="mono">${r.incidents_resolved}</td><td class="mono">${r.critical_sla_pct}%</td><td class="mono">${r.total_priority_resolved}</td><td class="mono">${r.total_distance_km}</td></tr>`).join('') +
+        `</tbody>`;
+
+      document.getElementById('incidents-table').innerHTML =
+        `<thead><tr><th>Incident</th><th>Corridor</th><th>Hazard</th><th>Severity</th><th>Reports Merged</th><th>Priority Score</th><th>Sample Complaint</th></tr></thead><tbody>` +
+        DISPATCH.incidents.slice(0, 14).map(inc => {
+          const col = HAZARD_HEX[inc.hazard_type] || '#475569';
+          return `<tr>
+            <td class="mono"><strong>${inc.incident_id}</strong></td>
+            <td>${inc.neighborhood.replace(/_/g, ' ')}</td>
+            <td><span class="pill" style="background:${col}18; color:${col};">${inc.hazard_label}</span></td>
+            <td class="mono">${inc.severity_level}/3 (${inc.severity_score})</td>
+            <td class="mono">${inc.report_count}</td>
+            <td class="mono"><strong>${inc.priority_score}</strong></td>
+            <td style="color:#475569;">${inc.sample_description}</td>
+          </tr>`;
+        }).join('') +
+        `</tbody>`;
+    }
+
+    async function refreshDispatch() {
+      const shift = parseInt(document.getElementById('ctrl-shift').value, 10);
+      const radius = parseFloat(document.getElementById('ctrl-radius').value);
+      const hours = parseFloat(document.getElementById('ctrl-hours').value);
+
+      const res = await fetch('/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shift_minutes: shift, max_radius_meters: radius, max_hours_apart: hours }),
+      });
+      DISPATCH = await res.json();
+      renderKPIs();
+      renderMapLayers();
+      renderGanttAndCrews(shift);
+      renderBenchmarks();
+    }
+
+    async function generateSamplePhoto() {
+      const haz = document.getElementById('tr-syn-haz').value;
+      const sev = parseInt(document.getElementById('tr-syn-sev').value, 10);
+      const rain = parseFloat(document.getElementById('tr-rain').value);
+      const res = await fetch('/api/synthesize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hazard: haz, severity: sev, rain_index: rain, seed: 42 }),
+      });
+      const data = await res.json();
+      activeImageB64 = data.image_b64;
+      document.getElementById('img-input').src = 'data:image/png;base64,' + activeImageB64;
+    }
+
+    function handleFileUpload(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        document.getElementById('img-input').src = dataUrl;
+        activeImageB64 = dataUrl.split(',')[1];
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function runLiveTriage() {
+      if (!activeImageB64) await generateSamplePhoto();
+      const corrKey = document.getElementById('tr-corridor').value;
+      const corr = META.corridors[corrKey];
+      const rain = parseFloat(document.getElementById('tr-rain').value);
+      const desc = document.getElementById('tr-desc').value;
+
+      const res = await fetch('/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          report_id: 'live_ui',
+          description: desc,
+          lat: corr.lat,
+          lon: corr.lon,
+          rain_index: rain,
+          hour_of_day: 14,
+          arterial_weight: corr.arterial_weight,
+          image_b64: activeImageB64,
+        }),
+      });
+      const out = await res.json();
+      document.getElementById('img-gradcam').src = 'data:image/png;base64,' + out.heatmap_b64;
+
+      const probsHtml = Object.entries(out.hazard_probabilities).map(([k, p]) => {
+        const pct = (p * 100).toFixed(1);
+        const col = HAZARD_HEX[k] || '#1a73e8';
+        return `
+          <div class="prob-row">
+            <div class="prob-lbl"><span>${META.hazard_labels[k] || k}</span><span class="mono">${pct}%</span></div>
+            <div class="prob-bar"><div class="prob-fill" style="width:${pct}%; background:${col};"></div></div>
+          </div>`;
+      }).join('');
+      document.getElementById('prob-bars').innerHTML = probsHtml;
+
+      const clusterText = out.is_duplicate_report
+        ? `Merged into existing cluster <b>${out.matched_cluster_id}</b> (within 180m).`
+        : `Assigned as a <b>new canonical incident</b> (Escalation Priority: ${out.escalation_priority_score}).`;
+
+      document.getElementById('triage-summary').innerHTML =
+        `<strong>Fused Prediction:</strong> ${out.predicted_hazard_label} &middot; Severity <b>${out.severity_level}/3</b> (${out.severity_score}) &middot; Entropy ${out.uncertainty_entropy}<br/>` +
+        `<span style="color:#475569;">Text-Only: ${out.text_only_hazard} | Vision-Only: ${out.vision_only_hazard}</span><br/>` +
+        clusterText;
+    }
+
+    async function bootstrap() {
+      const metaRes = await fetch('/api/meta');
+      META = await metaRes.json();
+
+      const corrSel = document.getElementById('tr-corridor');
+      Object.keys(META.corridors).forEach(k => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        corrSel.appendChild(opt);
+      });
+
+      const hazSel = document.getElementById('tr-syn-haz');
+      META.hazard_classes.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h;
+        opt.textContent = META.hazard_labels[h];
+        hazSel.appendChild(opt);
+      });
+      hazSel.value = 'water_main_leak';
+
+      initMap(META.city_center);
+      await refreshDispatch();
+      await generateSamplePhoto();
+      await runLiveTriage();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>

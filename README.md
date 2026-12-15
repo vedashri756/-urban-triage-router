@@ -18,9 +18,8 @@ An end-to-end municipal AI & Operations Research platform built for **Indian urb
 pip install -e ".[dev]"
 python scripts/run_benchmark.py
 pytest -v
-streamlit run src/urban_triage/ui/app.py --server.port 8503
+uvicorn urban_triage.api.main:app --port 8503
 ```
-Or launch the FastAPI service:
-```bash
-uvicorn urban_triage.api.main:app --reload
-```
+Open **http://localhost:8503** for the web command center (or **http://localhost:8503/docs** for the interactive OpenAPI Swagger UI).
+
+*(Optional secondary Streamlit console: `streamlit run src/urban_triage/ui/app.py`)*

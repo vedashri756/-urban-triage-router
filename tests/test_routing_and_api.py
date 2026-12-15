@@ -34,6 +34,18 @@ def test_milp_outperforms_fifo_and_respects_shift_capacity() -> None:
 def test_fastapi_endpoints() -> None:
     client = TestClient(app)
 
+    r_ui = client.get("/")
+    assert r_ui.status_code == 200
+    assert "Bengaluru Civic Triage" in r_ui.text
+
+    r_meta = client.get("/api/meta")
+    assert r_meta.status_code == 200
+    assert "silk_board_junction" in r_meta.json()["corridors"]
+
+    r_syn = client.post("/api/synthesize", json={"hazard": "pothole_roadway", "severity": 3})
+    assert r_syn.status_code == 200
+    assert len(r_syn.json()["image_b64"]) > 100
+
     r_h = client.get("/health")
     assert r_h.status_code == 200
     assert r_h.json()["model_loaded"] is True

@@ -530,16 +530,11 @@ def main() -> None:
             )
             extra = f"<div class='crew-stop' style='color:#64748b;'>+{len(r.stops) - 4} queued</div>" if len(r.stops) > 4 else ""
             crew_cards_html.append(
-                f"""
-                <div class='crew-tile'>
-                    <div>
-                        <div class='crew-name'>{r.crew_id}</div>
-                        <div class='crew-meta'>{len(r.stops)} stops &middot; {r.total_distance_km:.1f} km &middot; {pct_used}% shift</div>
-                        <div class='crew-bar-bg'><div style='width:{pct_used}%; height:100%; background:#38bdf8;'></div></div>
-                    </div>
-                    <div>{stops_html}{extra}</div>
-                </div>
-                """
+                f"<div class='crew-tile'>"
+                f"<div><div class='crew-name'>{r.crew_id}</div>"
+                f"<div class='crew-meta'>{len(r.stops)} stops &middot; {r.total_distance_km:.1f} km &middot; {pct_used}% shift</div>"
+                f"<div class='crew-bar-bg'><div style='width:{pct_used}%; height:100%; background:#38bdf8;'></div></div></div>"
+                f"<div>{stops_html}{extra}</div></div>"
             )
         st.markdown(f"<div class='crew-grid'>{''.join(crew_cards_html)}</div>", unsafe_allow_html=True)
 
